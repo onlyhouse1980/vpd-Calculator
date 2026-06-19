@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <!-- PWA / Homescreen Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="VPD Calc">
+    <meta name="theme-color" content="#10B981">
+    <title>VPD Calculator</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Custom configuration for Tailwind -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            900: '#064e3b',
+                        }
+                    },
+                    boxShadow: {
+                        'inner-light': 'inset 0 2px 4px 0 rgba(0, 0, 0, 0.03)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom styles for range sliders to make them look premium */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 28px;
+            width: 28px;
+            border-radius: 50%;
+            background: #ffffff;
+            cursor: pointer;
+            margin-top: -10px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            border: 2px solid #10b981;
+            transition: transform 0.1s;
+        }
+        input[type=range]::-webkit-slider-thumb:active {
+            transform: scale(1.1);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 8px;
+            cursor: pointer;
+            background: #e5e7eb;
+            border-radius: 9999px;
+            border: 1px solid #d1d5db;
+        }
+        input[type=range]:focus {
+            outline: none;
+        }
+        /* Smooth transitions for dynamic elements */
+        .status-transition {
+            transition: all 0.3s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans antialiased min-h-screen flex flex-col selection:bg-brand-100 selection:text-brand-900">
+
+    <!-- Header -->
+    <header class="bg-white shadow-sm px-6 py-4 sticky top-0 z-10 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+            <svg class="w-8 h-8 text-brand-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <h1 class="text-xl font-bold text-gray-900 tracking-tight">VPD Tracker</h1>
+        </div>
+        <button onclick="toggleInstructions()" class="text-gray-500 hover:text-brand-600 transition-colors p-2" aria-label="Information">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+        </button>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow flex flex-col p-6 max-w-md mx-auto w-full gap-8 relative">
+        
+        <!-- Result Display Card -->
+        <div class="bg-white rounded-3xl shadow-lg p-6 text-center border border-gray-100 flex flex-col items-center relative overflow-hidden">
+            <!-- Dynamic Background Glow based on status -->
+            <div id="status-glow" class="absolute inset-0 opacity-10 status-transition bg-blue-500"></div>
+            
+            <h2 class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-2 relative z-10">Current VPD</h2>
+            <div class="flex items-baseline justify-center gap-1 relative z-10">
+                <span id="vpd-value" class="text-6xl font-black text-gray-900 tabular-nums tracking-tighter">0.85</span>
+                <span class="text-xl font-medium text-gray-500">kPa</span>
+            </div>
+            
+            <!-- Status Badge -->
+            <div id="status-badge" class="mt-4 px-4 py-1.5 rounded-full text-sm font-bold status-transition bg-blue-100 text-blue-800 inline-flex items-center gap-2 relative z-10 shadow-sm border border-blue-200">
+                <span id="status-icon">🌱</span>
+                <span id="status-text">Seedlings / Early Veg</span>
+            </div>
+            
+            <!-- Gauge Bar -->
+            <div class="w-full h-2 bg-gray-100 rounded-full mt-6 relative overflow-hidden">
+                <div id="gauge-fill" class="absolute top-0 left-0 h-full rounded-full status-transition bg-blue-500" style="width: 30%;"></div>
+            </div>
+            <div class="w-full flex justify-between text-[10px] text-gray-400 mt-1 font-medium px-1">
+                <span>0.0</span>
+                <span>0.4</span>
+                <span>0.8</span>
+                <span>1.2</span>
+                <span>1.5</span>
+                <span>2.0+</span>
+            </div>
+        </div>
+
+        <!-- Controls Card -->
+        <div class="bg-white rounded-3xl shadow-lg p-6 border border-gray-100 flex flex-col gap-6">
+            
+            <!-- Temperature Input -->
+            <div class="flex flex-col gap-3">
+                <div class="flex justify-between items-end">
+                    <label for="temp-slider" class="text-sm font-bold text-gray-700 flex items-center gap-1.5">
+                        <svg class="w-4 h-4 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                        Temperature
+                    </label>
+                    <div class="bg-gray-50 px-3 py-1 rounded-lg border border-gray-200 shadow-inner-light">
+                        <span id="temp-display" class="font-bold text-gray-900 tabular-nums">25.0</span>
+                        <span class="text-gray-500 text-sm">°C</span>
+                    </div>
+                </div>
+                <input type="range" id="temp-slider" min="15" max="35" step="0.1" value="25.0" class="w-full">
+            </div>
+
+            <hr class="border-gray-100">
+
+            <!-- Humidity Input -->
+            <div class="flex flex-col gap-3">
+                <div class="flex justify-between items-end">
+                    <label for="rh-slider" class="text-sm font-bold text-gray-700 flex items-center gap-1.5">
+                        <svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"></path></svg>
+                        Relative Humidity
+                    </label>
+                    <div class="bg-gray-50 px-3 py-1 rounded-lg border border-gray-200 shadow-inner-light">
+                        <span id="rh-display" class="font-bold text-gray-900 tabular-nums">65</span>
+                        <span class="text-gray-500 text-sm">%</span>
+                    </div>
+                </div>
+                <input type="range" id="rh-slider" min="30" max="90" step="1" value="65" class="w-full">
+            </div>
+            
+        </div>
+        
+    </main>
+
+    <!-- Instructions Modal (Hidden by default) -->
+    <div id="instructions-modal" class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm z-50 hidden flex flex-col justify-end transition-opacity opacity-0">
+        <div class="bg-white rounded-t-3xl p-6 md:rounded-3xl md:max-w-md md:mx-auto md:mb-10 w-full transform translate-y-full transition-transform duration-300 ease-out shadow-2xl border-t border-gray-100" id="modal-content">
+            <div class="flex justify-between items-center mb-5">
+                <h3 class="text-lg font-bold text-gray-900">How to use this app</h3>
+                <button onclick="toggleInstructions()" class="bg-gray-100 p-2 rounded-full text-gray-500 hover:bg-gray-200 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            
+            <div class="space-y-4 text-sm text-gray-600">
+                <p><strong>To save to your homescreen:</strong></p>
+                <ul class="list-disc pl-5 space-y-2">
+                    <li><strong>iOS (Safari):</strong> Tap the "Share" icon (square with an arrow pointing up) at the bottom, scroll down, and tap <strong>"Add to Home Screen"</strong>.</li>
+                    <li><strong>Android (Chrome):</strong> Tap the three dots (menu) in the top right corner and select <strong>"Add to Home screen"</strong> or <strong>"Install app"</strong>.</li>
+                </ul>
+                
+                <hr class="my-4 border-gray-100">
+                
+                <p><strong>VPD Target Ranges:</strong></p>
+                <ul class="space-y-3">
+                    <li class="flex items-start gap-2">
+                        <span class="text-blue-500 mt-0.5">🌱</span>
+                        <div><strong class="text-gray-900">0.4 - 0.8 kPa (Seedlings/Clones):</strong> High humidity keeps delicate plants from drying out while roots form.</div>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span class="text-green-500 mt-0.5">🌿</span>
+                        <div><strong class="text-gray-900">0.8 - 1.2 kPa (Vegetative):</strong> Optimal for rapid growth and nutrient uptake.</div>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span class="text-orange-500 mt-0.5">🌸</span>
+                        <div><strong class="text-gray-900">1.2 - 1.5 kPa (Flowering):</strong> Lower humidity prevents rot and drives heavy nutrient uptake for flowers.</div>
+                    </li>
+                </ul>
+            </div>
+            
+            <button onclick="toggleInstructions()" class="w-full mt-6 bg-brand-500 hover:bg-brand-600 text-white font-bold py-3 px-4 rounded-xl transition-colors shadow-md shadow-brand-500/20 active:scale-[0.98]">
+                Got it
+            </button>
+        </div>
+    </div>
+
+    <!-- Application Logic -->
+    <script>
+        // DOM Elements
+        const tempSlider = document.getElementById('temp-slider');
+        const rhSlider = document.getElementById('rh-slider');
+        const tempDisplay = document.getElementById('temp-display');
+        const rhDisplay = document.getElementById('rh-display');
+        const vpdValue = document.getElementById('vpd-value');
+        
+        const statusBadge = document.getElementById('status-badge');
+        const statusIcon = document.getElementById('status-icon');
+        const statusText = document.getElementById('status-text');
+        const statusGlow = document.getElementById('status-glow');
+        const gaugeFill = document.getElementById('gauge-fill');
+        
+        const modal = document.getElementById('instructions-modal');
+        const modalContent = document.getElementById('modal-content');
+
+        // Color and wording configurations for different ranges
+        const ranges = [
+            { max: 0.39, class: 'red', icon: '⚠️', text: 'Danger: Too Low', bg: 'bg-red-100', textCol: 'text-red-800', border: 'border-red-200', fill: 'bg-red-500' },
+            { max: 0.8, class: 'blue', icon: '🌱', text: 'Seedlings / Early Veg', bg: 'bg-blue-100', textCol: 'text-blue-800', border: 'border-blue-200', fill: 'bg-blue-500' },
+            { max: 1.2, class: 'green', icon: '🌿', text: 'Late Veg / Early Flower', bg: 'bg-green-100', textCol: 'text-green-800', border: 'border-green-200', fill: 'bg-green-500' },
+            { max: 1.5, class: 'orange', icon: '🌸', text: 'Mid / Late Flower', bg: 'bg-orange-100', textCol: 'text-orange-800', border: 'border-orange-200', fill: 'bg-orange-500' },
+            { max: 99.0, class: 'red', icon: '⚠️', text: 'Danger: Too High', bg: 'bg-red-100', textCol: 'text-red-800', border: 'border-red-200', fill: 'bg-red-500' }
+        ];
+
+        function calculateVPD() {
+            // Get values
+            const t = parseFloat(tempSlider.value);
+            const rh = parseFloat(rhSlider.value);
+            
+            // Update displays
+            tempDisplay.textContent = t.toFixed(1);
+            rhDisplay.textContent = rh;
+
+            // VPD Calculation Logic
+            // Saturated Vapor Pressure (SVP) in kilopascals (kPa)
+            // SVP = 0.61078 * exp( (17.27 * T) / (T + 237.3) )
+            const svp = 0.61078 * Math.exp((17.27 * t) / (t + 237.3));
+            
+            // Actual Vapor Pressure (AVP)
+            // AVP = SVP * (RH / 100)
+            const avp = svp * (rh / 100);
+            
+            // Vapor Pressure Deficit (VPD)
+            const vpd = svp - avp;
+            
+            // Update UI with calculated VPD
+            updateUI(vpd);
+        }
+
+        function updateUI(vpd) {
+            // Format to 2 decimal places
+            vpdValue.textContent = vpd.toFixed(2);
+            
+            // Determine range
+            const currentRange = ranges.find(r => vpd <= r.max);
+            
+            // Update Text and Icon
+            statusIcon.textContent = currentRange.icon;
+            statusText.textContent = currentRange.text;
+            
+            // Reset classes on badge
+            statusBadge.className = `mt-4 px-4 py-1.5 rounded-full text-sm font-bold status-transition inline-flex items-center gap-2 relative z-10 shadow-sm border ${currentRange.bg} ${currentRange.textCol} ${currentRange.border}`;
+            
+            // Update background glow and gauge fill
+            statusGlow.className = `absolute inset-0 opacity-10 status-transition ${currentRange.fill}`;
+            gaugeFill.className = `absolute top-0 left-0 h-full rounded-full status-transition ${currentRange.fill}`;
+            
+            // Calculate percentage for gauge width (mapping 0.0 - 2.0+ to 0% - 100%)
+            // Cap at 2.0 for the UI gauge visual
+            let pct = (vpd / 2.0) * 100;
+            if (pct > 100) pct = 100;
+            if (pct < 0) pct = 0;
+            gaugeFill.style.width = `${pct}%`;
+        }
+
+        // Modal Logic
+        function toggleInstructions() {
+            if (modal.classList.contains('hidden')) {
+                // Open
+                modal.classList.remove('hidden');
+                // Small timeout to allow display:block to apply before animating opacity/transform
+                setTimeout(() => {
+                    modal.classList.remove('opacity-0');
+                    modalContent.classList.remove('translate-y-full');
+                }, 10);
+            } else {
+                // Close
+                modal.classList.add('opacity-0');
+                modalContent.classList.add('translate-y-full');
+                setTimeout(() => {
+                    modal.classList.add('hidden');
+                }, 300); // match duration-300
+            }
+        }
+
+        // Close modal if clicking outside the content
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                toggleInstructions();
+            }
+        });
+
+        // Event Listeners
+        tempSlider.addEventListener('input', calculateVPD);
+        rhSlider.addEventListener('input', calculateVPD);
+
+        // Initial setup
+        calculateVPD();
+    </script>
+</body>
+</html>
